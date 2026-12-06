@@ -9,9 +9,8 @@ pages:
   script:
     - npm ci
     - npm run build:static
-  variables:
+    variables:
     API_BASE: "https://davidion.bootddpr.workers.dev"
-    BASE_PATH: "/davidion/"
   artifacts:
     paths:
       - dist
