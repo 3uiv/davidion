@@ -37,6 +37,10 @@ jobs:
         env:
           CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
         run: |
+          set -e
+
+          CODEBERG_TOKEN="$(printf '%s' "$CODEBERG_TOKEN" | tr -d '\r\n')"
+
           if [ -z "$CODEBERG_TOKEN" ]; then
             echo "CODEBERG_TOKEN is missing"
             exit 1
@@ -49,6 +53,6 @@ jobs:
           git add --all
           git commit -m "Deploy Davidion from GitHub"
 
-          git remote add origin "https://davidion:${CODEBERG_TOKEN}@codeberg.org/davidion/pages.git"
+          AUTH="$(printf 'davidion:%s' "$CODEBERG_TOKEN" | base64 -w 0)"
 
-          git push --force origin pages
+          git -c "http.https://codeberg.org/.extraheader=AUTHORIZATION: basic ${AUTH}" push https://codeberg.org/davidion/pages.git pages
