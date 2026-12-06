@@ -9,7 +9,7 @@ import { TIERS, matchAnswer } from '../public/rules.mjs';
 
 function database() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0001_initial.sql', '0002_pause.sql']) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
+  for (const f of ['0001_initial.sql', '0002_pause.sql', '0003_score_range.sql']) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
   const prepare = sql => ({ bind(...args) { const s = db.prepare(sql); return { async first() { return s.get(...args) || null; }, async all() { return { results: s.all(...args) }; }, async run() { const r = s.run(...args); return { success: true, meta: { changes: Number(r.changes) } }; } }; }, async first() { return db.prepare(sql).get() || null; } });
   return { prepare, async batch(list) { db.exec('BEGIN'); try { const r = []; for (const s of list) r.push(await s.run()); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } }, close: () => db.close() };
 }
@@ -169,15 +169,34 @@ test('PASS skips a prompt for zero points, cannot be replayed, and a dive of sev
   s.env.DB.close();
 });
 
-test('NHS Edition says coming soon while empty, and builds 7 distinct prompts from a filled list', async () => {
+test('NHS Edition starts a real server dive and builds 7 distinct prompts from any list', async () => {
   const { buildNhs, nhsReady } = await import('../src/nhs.mjs');
   const s = service();
   const r = await s.call('/api/start', { mode: 'nhs' });
-  assert.equal(r.status, 409); assert.match(r.body.error, /coming soon/i);
+  assert.equal(r.status, 200); assert.equal(r.body.prompts.length, 7); assert.ok(String(r.body.date).startsWith('n-'));
   const list = Array.from({ length: 10 }, (_, i) => ({ q: 'Name NHS thing ' + i, a: { plankton: ['A' + i], krillion: [{ answer: 'Z' + i, aliases: ['zz' + i] }] } }));
   assert.equal(nhsReady(list), true); assert.equal(nhsReady([]), false);
   const d = buildNhs('abc', list);
   assert.equal(d.prompts.length, 7); assert.equal(new Set(d.prompts.map(p => p.text)).size, 7);
   assert.equal(d.prompts[0].answers[1].tier, 'krillion'); assert.deepEqual(buildNhs('abc', list), d);
+  s.env.DB.close();
+});
+
+test('NHS dive end to end: "did you mean" suggestions come from the server, then score on confirm; big and negative scores can be stored', async () => {
+  const { buildNhs } = await import('../src/nhs.mjs');
+  const s = service();
+  const start = await s.call('/api/start', { mode: 'nhs' });
+  const run = start.body.runId, puzzle = buildNhs(run);
+  assert.deepEqual(start.body.prompts.map(p => p.text), puzzle.prompts.map(p => p.text));
+  const first = puzzle.prompts[0].answers.find(a => a.aliases?.length), typed = first.aliases[0];
+  const suggestion = await s.call('/api/answer', { runId: run, round: 0, answer: typed });
+  assert.equal(suggestion.body.correction, first.answer);
+  const accepted = await s.call('/api/answer', { runId: run, round: 0, answer: first.answer, confirm: true });
+  assert.equal(accepted.body.result.answer, first.answer);
+  // the database must accept the secret scores
+  await s.env.DB.prepare('INSERT INTO answers(run_id,round,raw_answer,answer,tier,score,created_at) VALUES(?,?,?,?,?,?,?)').bind(run, 5, 'x', 'Jackpot', 'correct', 1000, Date.now()).run();
+  await s.env.DB.prepare('INSERT INTO answers(run_id,round,raw_answer,answer,tier,score,created_at) VALUES(?,?,?,?,?,?,?)').bind(run, 6, 'y', 'Oops', 'incorrect', -50, Date.now()).run();
+  const rows = (await s.env.DB.prepare('SELECT score FROM answers WHERE run_id=? ORDER BY round').bind(run).all()).results.map(r => r.score);
+  assert.deepEqual(rows.slice(-2), [1000, -50]);
   s.env.DB.close();
 });

@@ -6,7 +6,7 @@ import worker from '../src/worker.mjs';
 
 function database(){
   const db=new DatabaseSync(':memory:');
-  for(const f of ['0001_initial.sql','0002_pause.sql'])db.exec(readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
+  for(const f of ['0001_initial.sql','0002_pause.sql','0003_score_range.sql'])db.exec(readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
   const prepare=sql=>({bind(...args){const s=db.prepare(sql);return{async first(){return s.get(...args)||null},async all(){return{results:s.all(...args)}},async run(){const r=s.run(...args);return{success:true,meta:{changes:Number(r.changes)}}}}},async first(){return db.prepare(sql).get()||null}});
   return{prepare,async batch(st){db.exec('BEGIN');try{const r=[];for(const s of st)r.push(await s.run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}};
 }

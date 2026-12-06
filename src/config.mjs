@@ -2,6 +2,8 @@ export const SITE = {
   name: 'Davidion', origin: 'https://davidion.bootddpr.workers.dev',
   description: 'Play Krillion online with Davidion, an independent daily trivia game. Seven prompts, 25 seconds each. Think rare, dive deeper, and share your score.',
   title: 'Davidion',
+  // Every address Davidion is published at. The reminder popup lists these; add or remove a line to change it.
+  mirrors: ['https://davidion.codeberg.page/', 'https://3uiv.gitlab.io/davidion/', 'https://davidion.vercel.app/', 'https://davidion.bootddpr.workers.dev/', 'https://davidion.surge.sh/', 'https://davidion.onrender.com/', 'https://3uiv.github.io/davidion/', 'https://davidion.web.app/', 'https://1davidion1.netlify.app/'],
   languages: ['en', 'zh'], gameplayLanguage: 'en',
   price: { amount: 0, currency: 'USD', label: 'Free to play', checkout: false },
   rounds: 7, previewSeconds: 3, answerSeconds: 25, maxScore: 700, metresPerPoint: 10,

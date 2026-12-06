@@ -8,3 +8,4 @@ wrangler.production.jsonc
 output/
 private/
 .DS_Store
+.firebase/

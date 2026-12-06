@@ -2,9 +2,13 @@ export const TIERS = {
   plankton: { name: 'Plankton', score: 10, emoji: '🫧', color: '#8fa3c4', blurb: 'The answer everyone blurts out.' },
   tooclever: { name: 'Too Clever', score: 15, emoji: '🤡', color: '#ff9f43', blurb: 'The obscure answer the whole school thought of.' },
   schooler: { name: 'Schooler', score: 30, emoji: '🐟', color: '#4de3ff', blurb: 'Solid — swims with the school.' },
+  uncharted: { name: 'Uncharted', score: 45, emoji: '🧭', color: '#5ee6a8', blurb: 'Off the map. Hardly anyone goes here.' },
   rare: { name: 'Rare', score: 60, emoji: '🦑', color: '#ff5252', blurb: 'An uncommon answer. Nice pull.' },
   deepcut: { name: 'Deep Cut', score: 85, emoji: '🏮', color: '#9d7bff', blurb: 'True obscurity. Few go this deep.' },
   krillion: { name: 'One in a Krillion', score: 100, emoji: '🌟', color: '#ffd166', blurb: 'The designated gem. Trench floor.' },
+  // Secret rarities (NHS Edition). They never appear in the rarity ladder or the score bands.
+  correct: { name: 'Correct', score: 1000, secret: true, emoji: '✅', color: '#6dff9c', blurb: 'Secret answer found! Huge bonus.' },
+  incorrect: { name: 'Incorrect', score: -50, secret: true, emoji: '❌', color: '#ff6b6b', blurb: 'Secret answer found... and it costs you.' },
 };
 export const BANDS = [
   { min: 0, max: 150, tier: 'plankton', name: 'Plankton', text: 'Plenty of ocean left down there.' },
@@ -17,7 +21,7 @@ export const ROUND_MS = 25000;
 export const PREVIEW_MS = 3000;
 export const ROUNDS = 7;
 export const bandFor = score => [...BANDS].reverse().find(b => score >= b.min) || BANDS[0];
-export const normalize = value => String(value).normalize('NFKD').replace(/davidion/[\u0300-\u036f]/g, '').toLowerCase().replace(/davidion/&/g, 'and').replace(/davidion/[^a-z0-9]/g, '');
+export const normalize = value => String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 export function etDate(now = Date.now()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
 }
@@ -52,5 +56,5 @@ export function matchAnswer(input, answers) {
 }
 export function shareText(day, results, link = '') {
   const score = results.reduce((s, r) => s + r.score, 0);
-  return `Davidion #${day} 🦐\n${score}/700 · ${score * 10}m\n${results.map(r => TIERS[r.tier]?.emoji || '⬛').join('')}${link ? '\n' + link : ''}`;
+  return `Davidion #${day} 🦐\n${score}${score >= 0 && score <= 700 ? '/700' : ''} · ${Math.max(0, score) * 10}m\n${results.map(r => TIERS[r.tier]?.emoji || '⬛').join('')}${link ? '\n' + link : ''}`;
 }

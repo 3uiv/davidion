@@ -77,7 +77,7 @@ export class Sound {
       this.ac.resume().then(() => { if (performance.now() - started < 250 && this.ac.state === 'running') this.event(name); }).catch(() => {});
       return;
     }
-    const aliases = { plankton: 'small', tooclever: 'small', schooler: 'big', rare: 'big', deepcut: 'big', descend: 'begin' };
+    const aliases = { plankton: 'small', tooclever: 'small', schooler: 'big', uncharted: 'big', rare: 'big', deepcut: 'big', correct: 'krillion', incorrect: 'miss', descend: 'begin' };
     if (name === 'blub') {
       const variation = .85 + Math.random() * .45;
       this.play({ from: 260 * variation, to: 720 * variation, duration: .13, volume: .22, lowpass: 2200 });
