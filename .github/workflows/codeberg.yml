@@ -1,3 +1,4 @@
+
 name: Deploy to Codeberg Pages
 
 on:
@@ -36,6 +37,11 @@ jobs:
         env:
           CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
         run: |
+          if [ -z "$CODEBERG_TOKEN" ]; then
+            echo "CODEBERG_TOKEN is missing"
+            exit 1
+          fi
+
           cd dist
           git init -b pages
           git config user.name "GitHub Actions"
@@ -43,6 +49,6 @@ jobs:
           git add --all
           git commit -m "Deploy Davidion from GitHub"
 
-          git remote add origin https://davidion:${CODEBERG_TOKEN}@codeberg.org/davidion/pages.git
+          git remote add origin "https://davidion:${CODEBERG_TOKEN}@codeberg.org/davidion/pages.git"
 
           git push --force origin pages
