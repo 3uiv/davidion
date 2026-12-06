@@ -86,7 +86,7 @@ async function rewriteDirectory(directory) {
 
     if (basePath) {
       content = content.replace(
-        /(["'(])\/(?!\/)/g,
+        /(["'])\/(?![/>]|api\/)/g,
         `$1${basePath}`
       );
     }
