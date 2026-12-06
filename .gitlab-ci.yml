@@ -6,11 +6,11 @@ stages:
 
 pages:
   stage: deploy
+  variables:
+    API_BASE: "https://davidion.bootddpr.workers.dev"
   script:
     - npm ci
     - npm run build:static
-    variables:
-    API_BASE: "https://davidion.bootddpr.workers.dev"
   artifacts:
     paths:
       - dist
