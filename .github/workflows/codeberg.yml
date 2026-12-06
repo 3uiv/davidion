@@ -1,4 +1,3 @@
-
 name: Deploy to Codeberg Pages
 
 on:
@@ -55,4 +54,4 @@ jobs:
 
           AUTH="$(printf 'davidion:%s' "$CODEBERG_TOKEN" | base64 -w 0)"
 
-          git -c "http.https://codeberg.org/.extraheader=AUTHORIZATION: basic ${AUTH}" push https://codeberg.org/davidion/pages.git pages
+          git -c "http.https://codeberg.org/.extraheader=AUTHORIZATION: basic ${AUTH}" push --force https://codeberg.org/davidion/pages.git pages
