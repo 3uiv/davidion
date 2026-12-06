@@ -52,6 +52,15 @@ export const NHS = [
     ['rare', person('Mason Warren')], ['deepcut', person('Davyn Torres')], ['tooclever', person('Trystan Cross')],
     ['deepcut', person('Hugo Garcia')], ['rare', person('Jaydon Thomas')],
   ]),
+  P('Name an intelligent or intellectually capable NHS (Navasota High School) student', [
+    ['correct', person('David Davis')],
+    ['plankton', person('Kiano Varges')], ['rare', person('Avery Stevens')],
+    ['incorrect', person('Lucas Smith', [], { also: ['JP'] })], ['incorrect', person('Bentley Flores')],
+    ['tooclever', person('Naomi Munoz')], ['krillion', person('Kirby Caldwell')], ['rare', person('John Arbuckle')],
+    ['uncharted', person('Isaiahs Meza', [], { also: ['Isaiah', 'Isaiah Meza'] })], ['deepcut', person('Harlym Perkins')],
+    ['schooler', thing('Yonathan')], ['schooler', person('Jayden Rodriguez')], ['uncharted', thing('Corbin')],
+    ['rare', person('Tyler Green')], ['schooler', person('Daniel Suara')], ['krillion', person('Luis Cruz')],
+  ]),
   P('Name a school subject, class or course that NHS (Navasota High School) offers', [
     ['plankton', thing('Math', 'Mathematics')], ['plankton', thing('Reading')], ['plankton', thing('Science')], ['plankton', thing('History')],
     ['uncharted', thing('Engineering')], ['rare', thing('Physics')], ['uncharted', thing('Chemistry')], ['krillion', thing('Robotics')],

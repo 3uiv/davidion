@@ -7,14 +7,14 @@ import { DATASETS, buildUnlimited, bankStats } from '../src/bank.mjs';
 import { buildDive } from '../src/pool.mjs';
 import { TIERS, matchAnswer } from '../public/rules.mjs';
 
-function database() {
+function database(files = ['0001_initial.sql', '0002_pause.sql', '0003_score_range.sql']) {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0001_initial.sql', '0002_pause.sql', '0003_score_range.sql']) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
+  for (const f of files) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
   const prepare = sql => ({ bind(...args) { const s = db.prepare(sql); return { async first() { return s.get(...args) || null; }, async all() { return { results: s.all(...args) }; }, async run() { const r = s.run(...args); return { success: true, meta: { changes: Number(r.changes) } }; } }; }, async first() { return db.prepare(sql).get() || null; } });
   return { prepare, async batch(list) { db.exec('BEGIN'); try { const r = []; for (const s of list) r.push(await s.run()); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } }, close: () => db.close() };
 }
-function service() {
-  const env = { DB: database(), BUCKET: null, LOCAL_DEVELOPMENT: 'true', REFERENCE_SYNC: 'false', ASSETS: { fetch: async () => new Response('nf', { status: 404 }) } };
+function service(files) {
+  const env = { DB: database(files), BUCKET: null, LOCAL_DEVELOPMENT: 'true', REFERENCE_SYNC: 'false', ASSETS: { fetch: async () => new Response('nf', { status: 404 }) } };
   let cookie = '';
   return { env, async call(path, data) {
     const r = await worker.fetch(new Request('http://localhost:3051' + path, data === undefined ? { headers: { Cookie: cookie } } : { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json', Cookie: cookie } }), env, { waitUntil() {} });
@@ -198,5 +198,42 @@ test('NHS dive end to end: "did you mean" suggestions come from the server, then
   await s.env.DB.prepare('INSERT INTO answers(run_id,round,raw_answer,answer,tier,score,created_at) VALUES(?,?,?,?,?,?,?)').bind(run, 6, 'y', 'Oops', 'incorrect', -50, Date.now()).run();
   const rows = (await s.env.DB.prepare('SELECT score FROM answers WHERE run_id=? ORDER BY round').bind(run).all()).results.map(r => r.score);
   assert.deepEqual(rows.slice(-2), [1000, -50]);
+  s.env.DB.close();
+});
+
+test('the answer review never reveals the secret Correct/Incorrect answers', async () => {
+  const s = service();
+  let run = null, puzzle = null;
+  for (let i = 0; i < 80 && !run; i++) {
+    const r = await s.call('/api/start', { mode: 'nhs', fresh: i });
+    const p = (await import('../src/nhs.mjs')).buildNhs(r.body.runId);
+    if (p.prompts.some(x => x.answers.some(a => a.tier === 'correct'))) { run = r.body.runId; puzzle = p; }
+  }
+  assert.ok(run, 'found a dive that contains the secret question');
+  for (let round = 0; round < 7; round++) { await s.call('/api/answer', { runId: run, round, pass: true }); if (round < 6) await s.call('/api/next', { runId: run }); }
+  const review = await s.call('/api/review?run=' + run);
+  assert.equal(review.status, 200);
+  const tiers = review.body.prompts.flatMap(p => p.answers.map(a => a.tier));
+  assert.ok(tiers.length > 0); assert.ok(!tiers.includes('correct') && !tiers.includes('incorrect'));
+  s.env.DB.close();
+});
+
+test('a live database that has not had migration 0003 still scores the new rarities (no stuck question)', async () => {
+  const s = service(['0001_initial.sql', '0002_pause.sql']);   // the OLD layout: score restricted to 0,10,15,30,60,85,100
+  const { buildNhs } = await import('../src/nhs.mjs');
+  let run = null, target = null;
+  for (let i = 0; i < 60 && !target; i++) {
+    const start = await s.call('/api/start', { mode: 'nhs', fresh: i });
+    const found = buildNhs(start.body.runId).prompts[0].answers.find(a => a.tier === 'uncharted');
+    if (found) { run = start.body.runId; target = found; }
+  }
+  assert.ok(target, 'found a first prompt with an Uncharted answer');
+  await s.env.DB.prepare('INSERT INTO answers(run_id,round,raw_answer,answer,tier,score,created_at) VALUES(?,?,?,?,?,?,?)').bind(run, 5, 'old', 'Old Answer', 'plankton', 10, 1).run();
+  const r = await s.call('/api/answer', { runId: run, round: 0, answer: target.answer, confirm: true });
+  assert.equal(r.status, 200); assert.equal(r.body.result.answer, target.answer);
+  assert.equal(r.body.result.score, 45);
+  const kept = await s.env.DB.prepare('SELECT answer,score FROM answers WHERE run_id=? AND round=5').bind(run).first();
+  assert.deepEqual({ ...kept }, { answer: 'Old Answer', score: 10 });   // nothing saved earlier was lost
+  assert.equal(r.body.state.round, 1);           // the dive moved on to the next prompt
   s.env.DB.close();
 });

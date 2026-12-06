@@ -13,13 +13,13 @@ class Pixels{
  svg(){let body='';for(let y=0;y<64;y++)for(let x=0;x<64;){const c=this.p[y][x];let end=x+1;while(end<64&&this.p[y][end]===c)end++;if(c)body+=`<path fill="${c}" d="M${x} ${y}h${end-x}v1H${x}z"/>`;x=end}return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">${body}</svg>`}
 }
 export function shrimp(kind='red'){
- const p=new Pixels(),gold=kind==='gold',white=kind==='evil';
- const hi=gold?[255,224,96]:white?[248,248,255]:[255,64,111],lo=gold?[208,92,3]:white?[114,130,162]:[192,0,55],edge=gold?'#ab4e09':white?'#6b7796':'#940b43',pink=gold?'#ffd151':white?'#f3f4ff':'#ff245f';
+ const p=new Pixels(),gold=kind==='gold',white=kind==='evil',green=kind==='green';
+ const hi=gold?[255,224,96]:white?[248,248,255]:green?[120,255,150]:[255,64,111],lo=gold?[208,92,3]:white?[114,130,162]:green?[0,170,70]:[192,0,55],edge=gold?'#ab4e09':white?'#6b7796':green?'#0a7a3a':'#940b43',pink=gold?'#ffd151':white?'#f3f4ff':green?'#6dff9c':'#ff245f';
  p.curve([25,29],[5,21],[18,6],[35,6],pink);p.curve([25,27],[13,18],[20,11],[40,11],pink);p.curve([25,30],[15,25],[20,16],[32,18],pink);
  p.poly([[24,26],[33,24],[41,28],[45,35],[44,43],[40,49],[34,53],[26,54],[20,52],[17,48],[18,44],[23,44],[26,48],[31,48],[34,44],[33,39],[28,37],[23,34],[18,32]],edge);
  for(const[x,y,rx,ry]of[[35,31,8,7],[38,37,7,7],[37,43,7,6],[32,48,7,5],[25,49,6,4]])p.oval(x,y,rx,ry,hi,lo);
  p.curve([39,30],[32,30],[31,33],[34,35],edge);p.curve([43,37],[38,36],[35,36],[34,38],edge);p.curve([41,44],[37,42],[35,42],[33,44],edge);p.line([[29,48],[31,51],[34,51]],edge);
- p.oval(25,30,7,4,hi,lo);p.poly([[22,29],[15,26],[18,30],[14,31],[23,34]],pink);p.oval(24,28,2,2,gold?'#f8d35c':'#f86c78');p.rect(24,28,1,2,'#191326');
+ p.oval(25,30,7,4,hi,lo);p.poly([[22,29],[15,26],[18,30],[14,31],[23,34]],pink);p.oval(24,28,2,2,gold?'#f8d35c':green?'#d2ffdc':'#f86c78');p.rect(24,28,1,2,'#191326');
  for(const[x,y]of[[27,34],[30,35],[33,36]])p.curve([x,y],[x-2,y+3],[x-4,y+6],[x-4,y+8],pink);
  p.line([[22,33],[17,35],[14,34]],pink);p.line([[23,32],[18,32],[17,30]],pink);
  p.poly([[23,47],[18,43],[17,46],[20,50],[16,48],[16,51],[21,53],[26,51]],pink);p.line([[18,46],[21,49],[24,50]],rgb(hi));

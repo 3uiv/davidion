@@ -12,6 +12,28 @@ const fail = (message, status = 400) => json({ error: message }, status);
 const TOKEN = /^[a-f0-9-]{36}$/;
 const playerId = request => { const t = request.headers.get('X-Player-Token'); return t && TOKEN.test(t) ? t : request.headers.get('Cookie')?.match(/(?:^|;\s*)ok_player=([a-f0-9-]{36})/)?.[1]; };
 // Static front-ends (Netlify, GitHub Pages, Surge...) listed in ALLOWED_ORIGINS may call this API cross-site.
+// The first database layout only allowed the original scores in answers.score, and INSERT OR IGNORE silently drops a row that
+// breaks that rule (so the round never advanced). If the live database has not had migration 0003 yet, apply the same change here.
+const ORIGINAL_SCORES = new Set([0, 10, 15, 30, 60, 85, 100]);
+const scoreRangeChecked = new WeakSet();
+async function ensureScoreRange(env) {
+  if (scoreRangeChecked.has(env.DB)) return;
+  const run = sql => env.DB.prepare(sql).bind().run();
+  const tables = (await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type='table' AND name IN ('answers','answers_backup')").bind().all()).results;
+  const answers = tables.find(t => t.name === 'answers'), backup = tables.find(t => t.name === 'answers_backup');
+  if (answers && /CHECK\s*\(\s*score\s+IN/i.test(answers.sql)) {
+    await run('DROP TABLE IF EXISTS answers_backup');
+    await run('CREATE TABLE answers_backup AS SELECT run_id,round,raw_answer,answer,tier,score,created_at FROM answers');
+    await run('DROP TABLE answers');
+  }
+  // (also finishes the job if an earlier attempt stopped after the old table was dropped: the copy is kept in answers_backup)
+  if (!answers || (answers && /CHECK\s*\(\s*score\s+IN/i.test(answers.sql))) {
+    await run('CREATE TABLE answers (run_id TEXT NOT NULL REFERENCES runs(id), round INTEGER NOT NULL, raw_answer TEXT, answer TEXT, tier TEXT, score INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(run_id,round))');
+    await run('INSERT OR IGNORE INTO answers(run_id,round,raw_answer,answer,tier,score,created_at) SELECT run_id,round,raw_answer,answer,tier,score,created_at FROM answers_backup');
+    await run('DROP TABLE answers_backup');
+  }
+  scoreRangeChecked.add(env.DB);
+}
 const allowedOrigins = env => String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
 const corsHeaders = (request, env) => { const o = request.headers.get('Origin'); return o && allowedOrigins(env).includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Content-Type, X-Player-Token', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' } : null; };
 function headers(response, additional = {}) {
@@ -168,7 +190,7 @@ async function api(request, env, url) {
     const others = population.filter(p => p.id !== run.id);
     const dist = Array.from({ length: 71 }, () => 0);
     others.forEach(p => dist[Math.min(70, Math.floor(p.score / 10))]++);
-    return json({ prompts: puzzle.prompts.map(p => ({ ...p, answers: p.answers.map(a => ({ ...a, score: TIERS[a.tier].score })).sort((a,b) => b.score - a.score || a.answer.localeCompare(b.answer)) })), population: others.length, betterThan: others.length >= 5 ? Math.round(others.filter(p => p.score < own.score).length / others.length * 100) : null, dist });
+    return json({ prompts: puzzle.prompts.map(p => ({ ...p, answers: p.answers.filter(a => !TIERS[a.tier].secret).map(a => ({ ...a, score: TIERS[a.tier].score })).sort((a,b) => b.score - a.score || a.answer.localeCompare(b.answer)) })), population: others.length, betterThan: others.length >= 5 ? Math.round(others.filter(p => p.score < own.score).length / others.length * 100) : null, dist });
   }
   if (request.method !== 'POST') return fail('Unknown endpoint.', 404);
   if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin && !corsHeaders(request, env)) return fail('Cross-origin requests are not accepted.', 403);
@@ -231,6 +253,7 @@ async function api(request, env, url) {
     if (match?.correction && data.confirm !== true && !late && !data.timeout && data.previewCorrection !== false) return json({ correction: match.answer, original: raw });
     const result = { round: run.next_round, rawAnswer: raw || null, answer: match?.answer || null, tier: match?.tier || null, score: match ? TIERS[match.tier].score : 0, quip: match?.quip || null, promptText: prompt.text };
     const now = Date.now();
+    if (!ORIGINAL_SCORES.has(result.score)) await ensureScoreRange(env);   // NHS tiers score 45 / 1000 / -50
     await env.DB.batch([
       env.DB.prepare('INSERT OR IGNORE INTO answers(run_id,round,raw_answer,answer,tier,score,created_at) SELECT id,?,?,?,?,?,? FROM runs WHERE id=? AND next_round=? AND round_start IS NOT NULL AND completed=0').bind(result.round,result.rawAnswer,result.answer,result.tier,result.score,now,run.id,result.round),
       env.DB.prepare('UPDATE runs SET next_round=?,round_start=NULL,completed=? WHERE id=? AND next_round=? AND EXISTS(SELECT 1 FROM answers WHERE run_id=? AND round=?)').bind(result.round+1,result.round===6?1:0,run.id,result.round,run.id,result.round),

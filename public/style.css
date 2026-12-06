@@ -253,3 +253,15 @@ body[data-phase="done"] .mascot{z-index:15}
 .reminder-links a{color:var(--cyan);text-decoration:none;border-bottom:1px solid #4de3ff55}
 .reminder-links a:hover,.reminder-links a:focus-visible{color:#fff;border-bottom-color:currentColor}
 .reminder-links .here{color:var(--pink);font-size:13px;letter-spacing:.14em;margin-left:8px;white-space:nowrap}
+
+/* ---- background music button: appears once the start-up animation has finished ---- */
+.square[hidden]{display:none}
+#music-btn{animation:music-in .6s ease backwards}
+@keyframes music-in{from{opacity:0;transform:translateY(-6px)}}
+
+/* ---- NHS secret rarities: Correct borrows the One in a Krillion look in bright green; Incorrect borrows Plankton's sad sink ---- */
+body[data-tier="correct"][data-phase="plunge"] .falling-answer{animation:green-chip 1s ease-in-out infinite}
+@keyframes green-chip{50%{box-shadow:0 0 0 3px #c9ffd9,0 0 60px #6dff9c}}
+body[data-tier="incorrect"][data-phase="plunge"] .mascot img{animation:buddy-sad 2.8s ease-in-out infinite}
+.mascot.green{filter:drop-shadow(0 0 18px #6dff9c88)}
+.mascot.green:before{content:'';position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,#c9ffd9b8 0%,#6dff9c4d 42%,transparent 72%);animation:gold-breathe 2.6s ease-in-out infinite;z-index:-1}
