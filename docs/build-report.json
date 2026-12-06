@@ -1,0 +1,16 @@
+{
+  "name": "Davidion",
+  "words": 2325,
+  "krillion": 107,
+  "density": 4.602150537634408,
+  "documents": [
+    "/llms.txt",
+    "/pricing.md",
+    "/models.md",
+    "/llms-full.txt"
+  ],
+  "languages": [
+    "en",
+    "zh"
+  ]
+}

@@ -1,0 +1,7 @@
+# Netlify: set API_BASE (your Worker URL) under Site settings > Environment variables.
+[build]
+  command = "npm ci && npm run build:static"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
