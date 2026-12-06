@@ -1,14 +1,21 @@
 
 image: node:24
 
+stages:
+  - deploy
+
 pages:
   stage: deploy
   script:
     - npm ci
     - npm run build:static
+  variables:
+    API_BASE: "https://davidion.bootddpr.workers.dev"
+    BASE_PATH: "/davidion/"
   artifacts:
     paths:
       - dist
-  publish: dist
+  pages:
+    publish: dist
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
