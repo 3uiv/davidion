@@ -1,14 +1,14 @@
-
 image: node:24
 
 stages:
   - deploy
 
-pages:
-  stage: deploy
-  variables:
+variables:
   API_BASE: "https://davidion.bootddpr.workers.dev"
   BASE_PATH: "/davidion/"
+
+pages:
+  stage: deploy
   script:
     - npm ci
     - npm run build:static
