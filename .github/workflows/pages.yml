@@ -26,7 +26,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
             - run: npm run build:static
         env:
           API_BASE: ${{ vars.API_BASE }}
