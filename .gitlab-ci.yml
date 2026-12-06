@@ -1,0 +1,14 @@
+
+image: node:24
+
+pages:
+  stage: deploy
+  script:
+    - npm ci
+    - npm run build:static
+  artifacts:
+    paths:
+      - dist
+  publish: dist
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
