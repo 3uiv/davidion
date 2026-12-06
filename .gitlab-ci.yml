@@ -7,7 +7,8 @@ stages:
 pages:
   stage: deploy
   variables:
-    API_BASE: "https://davidion.bootddpr.workers.dev"
+  API_BASE: "https://davidion.bootddpr.workers.dev"
+  BASE_PATH: "/davidion/"
   script:
     - npm ci
     - npm run build:static
