@@ -16,7 +16,7 @@ const call=(path,{method='GET',origin,token,body}={})=>worker.fetch(new Request(
 test('preflight is answered only for allow-listed origins',async()=>{
   const ok=await call('/api/start',{method:'OPTIONS',origin:'https://mirror.netlify.app'});
   assert.equal(ok.status,204);assert.equal(ok.headers.get('Access-Control-Allow-Origin'),'https://mirror.netlify.app');
-  assert.match(ok.headers.get('Access-Control-Allow-Headers'),/X-Player-Token/);
+  assert.match(ok.headers.get('Access-Control-Allow-Headers'),/X-Player-Token/);assert.match(ok.headers.get('Access-Control-Allow-Headers'),/X-Dev-Session/);
   assert.equal((await call('/api/start',{method:'OPTIONS',origin:'https://me.github.io'})).status,204,'trailing slash in the list is tolerated');
   assert.equal((await call('/api/start',{method:'OPTIONS',origin:'https://evil.example'})).status,403);
 });

@@ -2,3 +2,7 @@
 # Private production bindings belong in an ignored wrangler.production.jsonc.
 # Admin token protects the optional /api/admin/sync endpoint.
 ADMIN_TOKEN=replace-with-a-long-random-value
+
+# Optional local-only developer console passcode (never commit the real value).
+# Production uses: npx wrangler secret put DEV_PASSCODE --config wrangler.production.jsonc
+DEV_PASSCODE=replace-with-a-unique-passcode-at-least-12-characters

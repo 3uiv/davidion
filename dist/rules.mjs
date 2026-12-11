@@ -52,7 +52,66 @@ export function matchAnswer(input, answers) {
   const allowance = key.length < 4 ? 0 : key.length < 8 ? 1 : 2;
   const candidates = entries.map(e => ({ ...e, d: distance(key, e.key, allowance) })).filter(e => e.d <= allowance).sort((a, b) => a.d - b.d);
   if (candidates.length && (!candidates[1] || candidates[0].d < candidates[1].d || candidates[0].a.answer === candidates[1].a.answer)) return { ...candidates[0].a, correction: true };
-  return null;
+  return shortenedSuggestion(input, answers) || firstWordSuggestion(key, answers);
+}
+// "Did you mean" for shortened forms and dropped small words:
+//   hippo <-> hippopotamus, mario bros <-> mario brothers, the pygmy hippo <-> the pygmy hippopotamus (either direction),
+//   shop <-> shops and city <-> cities, in any word of the answer,
+//   democratic republic of the congo -> The Democratic Republic of the Congo (small words like "the" may be left out).
+// Every other word has to match exactly, and it only suggests when exactly one answer fits.
+export const SMALL_WORDS = new Set(['the', 'a', 'an', 'of', 'and', 'in', 'on', 'at', 'to', 'for']);
+const wordsOf = value => String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+// one word is a clear shortening of the other: bros/brothers, govt/government, hippo/hippopotamus
+export function shortenedForm(a, b) {
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (s === l || s.length < 4 || s.length > l.length - 1 || s.slice(0, 3) !== l.slice(0, 3)) return false;
+  if (l.startsWith(s)) return true;
+  if (s[s.length - 1] !== l[l.length - 1]) return false;
+  let at = 0; for (const c of l) if (c === s[at]) at++;     // every letter of the short form appears in order in the long form
+  return at === s.length;
+}
+// one word is the plural of the other: ship/ships, box/boxes, city/cities, wolf/wolves, man/men
+const IRREGULAR = { man: 'men', woman: 'women', child: 'children', person: 'people', foot: 'feet', tooth: 'teeth', mouse: 'mice', goose: 'geese', ox: 'oxen' };
+const pluralOf = (plural, one) => one.length >= 3 && (
+  (plural === one + 's' && !one.endsWith('s')) ||
+  (plural === one + 'es' && /(s|x|z|ch|sh|o)$/.test(one)) ||
+  (/[^aeiou]y$/.test(one) && plural === one.slice(0, -1) + 'ies') ||
+  (/[^f]fe?$/.test(one) && plural === one.replace(/fe?$/, 'ves')) ||
+  IRREGULAR[one] === plural);
+export const pluralPair = (a, b) => a !== b && (pluralOf(a, b) || pluralOf(b, a));
+function shortenedSuggestion(input, answers) {
+  const typed = wordsOf(input), core = ws => ws.filter(w => !SMALL_WORDS.has(w)), t = core(typed);
+  if (!t.length || t.join('').length < 3 || typed.join('').length > 256) return null;
+  let found = null;
+  for (const a of answers) {
+    const w = core(wordsOf(a.answer));
+    if (w.length !== t.length) continue;
+    let changed = typed.length !== wordsOf(a.answer).length, ok = true;
+    for (let i = 0; i < t.length && ok; i++) { if (t[i] === w[i]) continue; if (shortenedForm(t[i], w[i]) || pluralPair(t[i], w[i])) changed = true; else ok = false; }
+    if (!ok || !changed) continue;
+    if (found && normalize(found.answer) !== normalize(a.answer)) return null;   // two different answers fit: never guess between them
+    found = a;
+  }
+  return found ? { ...found, correction: true } : null;
+}
+// "Did you mean" for the first word of a two-word answer (typing "wagyu" suggests "Wagyu beef").
+// A plural or singular of that first word counts too (typing "shipleys" suggests "Shipley Do-Nuts").
+// Simple or vague words are never enough on their own, it only runs when nothing closer matched,
+// and it only suggests when exactly one answer starts with the typed word.
+export const VAGUE_FIRST_WORDS = new Set(['the', 'a', 'an', 'if', 'of', 'and', 'or', 'but', 'nor', 'so', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'as', 'is', 'it', 'its', 'my', 'me', 'your', 'our', 'his', 'her', 'their', 'this', 'that', 'these', 'those', 'one', 'some', 'any', 'all', 'no', 'not',
+  'new', 'old', 'big', 'small', 'little', 'large', 'good', 'bad', 'great', 'best', 'high', 'low', 'long', 'short', 'first', 'last', 'other', 'mr', 'mrs', 'ms', 'dr', 'sir', 'miss']);
+function firstWordSuggestion(key, answers) {
+  if (key.length < 3 || VAGUE_FIRST_WORDS.has(key)) return null;
+  let found = null;
+  for (const a of answers) {
+    const words = String(a.answer).trim().split(/\s+/);
+    if (words.length !== 2) continue;
+    const first = normalize(words[0]);
+    if (first !== key && !pluralPair(key, first)) continue;   // the first word, or its plural / singular form
+    if (found && normalize(found.answer) !== normalize(a.answer)) return null;   // two different answers start this way: never guess between them
+    found = a;
+  }
+  return found ? { ...found, correction: true } : null;
 }
 export function shareText(day, results, link = '') {
   const score = results.reduce((s, r) => s + r.score, 0);

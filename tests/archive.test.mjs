@@ -4,7 +4,7 @@ import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { convert, toModule } from '../scripts/krillion-dataset-lib.mjs';
+import { convert, toModule, chooseSource, newestDive, newestDate, SOURCES } from '../scripts/krillion-dataset-lib.mjs';
 import { buildDive, poolStats } from '../src/pool.mjs';
 import { matchAnswer, TIERS } from '../public/rules.mjs';
 
@@ -53,4 +53,17 @@ test('a dive is seven distinct prompts from seven different days, rebuilt identi
 test('with no dataset imported yet the game still plays from the built-in bank', () => {
   const d = buildDive('fallback-seed', []);
   assert.equal(d.prompts.length, 7); assert.equal(d.source, 'Davidion unlimited bank');
+});
+
+test('importer picks the copy with the newest dive and ignores failed downloads', () => {
+  const mk = (...ns) => ns.map((n, i) => ({ n, date: '2026-12-0' + (i + 1), prompts: [] }));
+  const results = [{ name: 'fork', dives: mk(145, 144) }, { name: 'broken', dives: null }, { name: 'original', dives: mk(138, 137) }, { name: 'tie', dives: mk(145) }];
+  assert.equal(chooseSource(results).name, 'fork');
+  assert.equal(chooseSource([{ name: 'a', dives: null }]), null);
+  assert.equal(newestDive(mk(3, 9, 5)), 9); assert.equal(newestDate([{ n: 4, date: '2026-12-01' }]), '2026-12-01'); assert.equal(newestDive('nope'), 0);
+  assert.ok(SOURCES[0].url.includes('imdehydrated') && SOURCES.at(-1).url.includes('StruggleYang'));
+});
+test('generated archive records where it was retrieved from', () => {
+  assert.match(toModule([], 'https://example.test/x.json'), /Retrieved from: https:\/\/example\.test\/x\.json/);
+  assert.doesNotMatch(toModule([]), /Retrieved from/);
 });

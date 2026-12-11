@@ -1,0 +1,10 @@
+// Davidion update log, shown by the UPDATE LOG button on the home screen. Newest first.
+// Every update made to the site adds an entry here (scripts/add-update.mjs adds one from the terminal).
+export const CHANGELOG = [
+  { date: '2026-12-10', title: 'Update Log added', changes: ['New UPDATE LOG button on the home screen, next to LOGBOOK.', 'It lists every update made to Davidion, newest first, with a description of what changed.'] },
+  { date: '2026-12-10', title: 'Plural and singular answers', changes: ['Typing the plural of an answer when the answer is singular (or the other way around) now gives a “did you mean” suggestion.', 'It works on any word of the answer, and on the first word of a two-word answer: “shipleys” suggests “Shipley Do-Nuts”.'] },
+  { date: '2026-12-10', title: 'Shortened words and left-out small words', changes: ['Obvious short forms now give a “did you mean” suggestion in both directions: hippo and hippopotamus, mario bros and Mario Brothers, the pygmy hippo and The Pygmy Hippopotamus.', 'Leaving out a small word like “the” or “of” still suggests the full answer, for example “democratic republic of the congo”.', 'If two different answers could fit, nothing is suggested.'] },
+  { date: '2026-12-10', title: 'First-word suggestions', changes: ['Typing just the first word of a two-word answer now gives a “did you mean” suggestion: “wagyu” suggests “Wagyu beef”.', 'Simple words like “the” or “if” never trigger it, and neither do first words shared by several answers.'] },
+  { date: '2026-12-10', title: 'Start-up animation and music removed', changes: ['The DDPR start-up animation and the start-up music are gone, so the game opens straight to the home screen.', 'The music-note button went with them.'] },
+  { date: '2026-12-10', title: 'Hundreds of new answers', changes: ['73 new questions and about 72,500 new answers were added from the updated question sheets, so Davidion now has 1,082 questions and about 104,600 answers.', 'Every question that already existed got all of the sheet’s answers as answer choices, with no duplicates.', '62 existing answers took the new rarity from the sheets.'] },
+];
